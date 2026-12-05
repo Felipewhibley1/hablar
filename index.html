@@ -149,15 +149,32 @@ function score(v){const n=v.name+' '+(v.voiceURI||''),l=v.lang.replace('_','-');
  if(/siri/i.test(n))s+=12;
  return s}
 function pickVoice(){
- const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)).sort((a,b)=>score(b)-score(a));
+ const seen=new Set();const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)&&!seen.has(v.name+v.lang)&&seen.add(v.name+v.lang)).sort((a,b)=>score(b)-score(a));
  const want=store.get('voice2','');
  voice=vs.find(v=>v.voiceURI===want||v.name===want)||vs[0]||null;
  return vs;
 }
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();if(cur==='ajustes')render()}}
 let last='';
+/* Audios grabados con voz de hombre mexicano (audios.json: frase -> archivo). Si no hay audio, usa la voz del teléfono. */
+let AUD={};const BLOB={};
+fetch('audios.json').then(r=>r.ok?r.json():{}).then(j=>{AUD=j||{};
+ /* se cargan en memoria para que suenen al instante y sin internet */
+ [...new Set(Object.values(AUD))].forEach(f=>fetch('audio/'+f).then(r=>r.ok?r.blob():null).then(b=>{if(b&&b.size)BLOB[f]=URL.createObjectURL(b)}).catch(()=>{}))}).catch(()=>{});
+let useRec=store.get('useRec',true);let player=null;
+const norm=t=>t.trim().toLowerCase();
+function playRec(text){
+ const f=AUD[norm(text)];if(!f||!useRec||!BLOB[f])return false;
+ try{if(player){player.pause()}speechSynthesis&&speechSynthesis.cancel();player=new Audio(BLOB[f]);player.playbackRate=Math.max(.6,rate+.1);
+  player.play().catch(()=>sayTTS(text));return true}catch(e){return false}
+}
 function speak(text){
  last=text;const el=$('#said');el.textContent=text;el.classList.remove('empty');
+ if(playRec(text))return;
+ sayTTS(text);
+}
+function sayTTS(text){
+ if(player){try{player.pause()}catch(e){}}
  if(!('speechSynthesis' in window)){toast('Este teléfono no tiene voz disponible');return}
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=voice?voice.lang:'es-MX';if(voice)u.voice=voice;u.rate=rate;u.pitch=1;u.volume=1;speechSynthesis.speak(u)}catch(e){toast('No se pudo hablar')}
 }
@@ -221,8 +238,9 @@ function settings(){
  return `<h1>Ajustes</h1>
  <div class="set"><label for="rate">Velocidad de la voz</label><input type="range" id="rate" min="0.5" max="1.3" step="0.1" value="${rate}">
   <div class="row"><button data-act="test">🔊 Probar voz</button></div><small>Más a la izquierda es más despacio.</small></div>
- <div class="set"><label>Voz</label><small style="margin:0 0 8px">Ahora: <b>${voice?esc(voice.name)+' ('+esc(voice.lang)+')':'ninguna'}</b>. Toque una para oírla y elegirla.</small><div class="row">${vs.length?vs.filter(v=>score(v)>-50).map(v=>`<button data-voice="${esc(v.voiceURI||v.name)}" style="${voice&&voice.voiceURI===v.voiceURI&&voice.name===v.name?'background:var(--yes)':''}">${esc(v.name)} (${esc(v.lang)})</button>`).join(''):'<small>No se encontraron voces en español.</small>'}</div>
-  <small><b>Para una voz de hombre mexicano más natural:</b> en el iPhone abra Ajustes › Accesibilidad › Contenido leído › Voces › Español (México) › <b>Juan</b> y descargue la versión <b>Mejorada</b>. Luego cierre y vuelva a abrir esta app: la elegirá sola.</small></div>
+ <div class="set"><label>Voz grabada (hombre, México)</label><div class="row"><button data-act="rec" style="${useRec?'background:var(--yes)':''}">${useRec?'✓ Activada':'Desactivada'}</button></div><small>Los botones usan frases grabadas con voz de hombre mexicano. Lo que se escribe con el teclado usa la voz del teléfono.</small></div>
+ <div class="set"><label>Voz del teléfono</label><small style="margin:0 0 8px">Ahora: <b>${voice?esc(voice.name)+' ('+esc(voice.lang)+')':'ninguna'}</b>. Toque una para oírla y elegirla.</small><div class="row">${vs.length?vs.filter(v=>score(v)>-50).map(v=>`<button data-voice="${esc(v.voiceURI||v.name)}" style="${voice&&voice.voiceURI===v.voiceURI&&voice.name===v.name?'background:var(--yes)':''}">${esc(v.name)} (${esc(v.lang)})</button>`).join(''):'<small>No se encontraron voces en español.</small>'}</div>
+  <small>El iPhone solo deja usar algunas voces en las apps web; se usa para lo que se escribe con el teclado.</small></div>
  <div class="set"><label>Personas (una por casilla)</label>${people.map((p,n)=>`<input type="text" data-person="${n}" value="${esc(p)}">`).join('')}
   <div class="row"><button data-act="addp">＋ Agregar persona</button></div><small>Se borran las casillas vacías. Ej.: “Mi esposa Rosa”, “Mi nieto Juan”.</small></div>
  <div class="set"><label>Mis frases</label>${mine.map((p,n)=>`<input type="text" data-mine="${n}" value="${esc(p)}">`).join('')}
@@ -258,6 +276,7 @@ document.addEventListener('click',e=>{
  else if(a==='clr')setTyped('');
  else if(a==='say'){if(typed.trim())speak(typed.trim());else toast('Primero escriba algo')}
  else if(a==='save'){const t=typed.trim();if(!t){toast('Primero escriba algo');return}if(!mine.includes(t)){mine.push(t);store.set('mine',mine)}toast('Guardada en “Mis frases”')}
+ else if(a==='rec'){useRec=!useRec;store.set('useRec',useRec);render();speak('Hola, soy la voz de don Fernando')}
  else if(a==='test')speak('Hola, soy la voz de don Fernando');
  else if(a==='addp'){people.push('');render();setTimeout(()=>{const x=document.querySelectorAll('[data-person]');x[x.length-1].focus()},50)}
  else if(a==='addm'){mine.push('');render();setTimeout(()=>{const x=document.querySelectorAll('[data-mine]');x[x.length-1].focus()},50)}

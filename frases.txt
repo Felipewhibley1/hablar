@@ -1,0 +1,59 @@
+p001|Sí
+p002|No
+p003|No sé
+p004|Espere un momento, por favor
+p005|Gracias
+p006|¿Me lo repite, por favor?
+p007|¡Necesito ayuda, por favor!
+p008|Quiero agua, por favor
+p009|Tengo hambre
+p010|Necesito ir al baño
+p011|Necesito mi medicina
+p012|Quiero acostarme
+p013|Quiero sentarme
+p014|Ayúdeme a cambiar de posición
+p015|Tengo frío
+p016|Tengo calor
+p017|Quiero dormir
+p018|Quiero ver televisión
+p019|Quiero estar tranquilo, en silencio
+p020|Páseme las gafas, por favor
+p021|Quiero hacer una llamada
+p022|Me siento bien
+p023|Me siento mal
+p024|Me duele algo
+p025|Estoy cansado
+p026|Estoy contento
+p027|Estoy triste
+p028|Estoy preocupado
+p029|Estoy molesto
+p030|Estoy mareado
+p031|Estoy aburrido
+p032|Te quiero mucho
+p033|¡Ja, ja! Qué chistoso
+p034|Me duele la cabeza
+p035|Me duele el pecho
+p036|Me duele el estómago
+p037|Me duele la espalda
+p038|Me duele el brazo
+p039|Me duele la pierna
+p040|Me duele la garganta
+p041|Me duele la boca
+p042|Me duele un poquito
+p043|Me duele mucho
+p044|Quiero ver a 
+p045|Por favor, llamen a alguien de la familia
+p046|){navigator.serviceWorker.register(
+p047|Quiero ver a mi esposa
+p048|Quiero ver a mi hijo
+p049|Quiero ver a mi hija
+p050|Quiero ver a Pipe
+p051|Quiero ver a el doctor
+p052|Quiero ver a la enfermera
+p053|Buenos días
+p054|¿Cómo estás?
+p055|¿Qué hora es?
+p056|Quiero salir a dar una vuelta
+p057|Hola, soy la voz de don Fernando
+p058|Así hablo ahora
+p059|Hola, así suena esta voz
